@@ -5,37 +5,26 @@ Rotas para análise em lote.
 from collections import Counter
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import Annotated, List
 
-from ...models.sentiment_analyzer import SentimentAnalyzer
+from .analyze import get_analyzer
 from .history import record
 
 router = APIRouter()
-
-# Cache de analisadores
-_analyzers: dict[str, SentimentAnalyzer] = {}
-
-
-def get_analyzer(model: str = "vader") -> SentimentAnalyzer:
-    """Retorna ou cria um analisador (singleton por modelo)"""
-    if model not in _analyzers:
-        _analyzers[model] = SentimentAnalyzer(model=model)
-    return _analyzers[model]
+BatchText = Annotated[str, Field(min_length=1, max_length=512)]
 
 
 class BatchAnalyzeRequest(BaseModel):
     """Requisição para análise em lote"""
 
-    texts: List[str] = Field(..., description="Lista de textos para analisar")
-    model: Optional[str] = Field(default="vader", description="Modelo a usar")
-    batch_size: Optional[int] = Field(default=100, description="Tamanho do batch")
+    texts: List[BatchText] = Field(min_length=1, max_length=100)
+    model: str = Field(default="vader", description="A API local aceita apenas VADER")
 
 
 class AnalyzeResult(BaseModel):
     """Resultado de uma análise individual"""
 
     index: int
-    text: str
     sentiment: str
     confidence: float
     scores: dict[str, float]
@@ -55,12 +44,11 @@ async def analyze_batch(request: BatchAnalyzeRequest):
     """
     Analisa múltiplos textos em lote.
 
-    - **texts**: Lista de textos (máx 1000)
-    - **model**: Modelo a usar (vader, bert)
-    - **batch_size**: Tamanho do batch para processamento
+    - **texts**: De 1 a 100 textos, 1-512 caracteres cada
+    - **model**: VADER em inglês
     """
-    if len(request.texts) > 1000:
-        raise HTTPException(status_code=400, detail="Máximo de 1000 textos por lote")
+    if request.model != "vader":
+        raise HTTPException(status_code=400, detail="A API local aceita somente VADER (inglês)")
 
     try:
         analyzer = get_analyzer(request.model)
@@ -72,7 +60,6 @@ async def analyze_batch(request: BatchAnalyzeRequest):
         analyzed = [
             AnalyzeResult(
                 index=i,
-                text=r.text,
                 sentiment=r.sentiment.value,
                 confidence=r.confidence,
                 scores=r.scores,
@@ -94,5 +81,5 @@ async def analyze_batch(request: BatchAnalyzeRequest):
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erro na análise em lote: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Não foi possível analisar o lote") from None

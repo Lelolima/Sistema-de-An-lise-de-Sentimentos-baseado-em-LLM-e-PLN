@@ -4,8 +4,6 @@ Rotas para análise de sentimentos.
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from typing import Optional
-from loguru import logger
 
 from ...models.sentiment_analyzer import SentimentAnalyzer
 from .history import record
@@ -27,13 +25,12 @@ class AnalyzeRequest(BaseModel):
     """Requisição para análise de texto"""
 
     text: str = Field(..., description="Texto para analisar", min_length=1, max_length=512)
-    model: Optional[str] = Field(default="vader", description="Modelo a usar")
+    model: str = Field(default="vader", description="A API local aceita apenas VADER")
 
 
 class AnalyzeResponse(BaseModel):
     """Resposta da análise"""
 
-    text: str
     sentiment: str
     confidence: float
     scores: dict[str, float]
@@ -46,15 +43,16 @@ async def analyze_text(request: AnalyzeRequest):
     Analisa o sentimento de um texto.
 
     - **text**: Texto para analisar (1-512 caracteres)
-    - **model**: Modelo a usar (vader, bert)
+    - **model**: Apenas VADER (léxico inglês); nenhuma chamada externa
     """
+    if request.model != "vader":
+        raise HTTPException(status_code=400, detail="A API local aceita somente VADER (inglês)")
     try:
         analyzer = get_analyzer(request.model)
         result = analyzer.analyze(request.text)
         record(result)
 
         return AnalyzeResponse(
-            text=result.text,
             sentiment=result.sentiment.value,
             confidence=result.confidence,
             scores=result.scores,
@@ -62,12 +60,11 @@ async def analyze_text(request: AnalyzeRequest):
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
-    except Exception as e:
-        logger.error(f"Erro na análise: {e}")
-        raise HTTPException(status_code=500, detail=f"Erro na análise: {str(e)}")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Não foi possível analisar o texto") from None
 
 
 @router.get("/models")
 async def list_models():
     """Lista modelos disponíveis"""
-    return {"models": SentimentAnalyzer.get_available_models()}
+    return {"models": {"vader": SentimentAnalyzer.get_available_models()["vader"]}}

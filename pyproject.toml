@@ -110,6 +110,9 @@ Documentation = "https://github.com/Lelolima/sistema-analise-sentimentos-llm-pln
 Repository = "https://github.com/Lelolima/sistema-analise-sentimentos-llm-pln.git"
 Issues = "https://github.com/Lelolima/sistema-analise-sentimentos-llm-pln/issues"
 
+[tool.setuptools.package-data]
+"sentiment_analysis.api" = ["demo.html"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

@@ -1,5 +1,6 @@
 # Subconjunto leve usado no CI (API + testes); torch/transformers ficam fora.
 fastapi==0.165.0
+uvicorn==0.54.0
 pydantic==2.14.4
 pydantic-settings==2.16.3
 loguru==0.8.0

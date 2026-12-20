@@ -43,7 +43,7 @@ set /p opcao="Digite sua escolha (1-5): "
 if "%opcao%"=="1" (
     echo Iniciando API em http://localhost:8000
     echo Documentação em http://localhost:8000/docs
-    uvicorn src.sentiment_analysis.api.main:api --reload
+    uvicorn src.sentiment_analysis.api.main:api --host 127.0.0.1
 ) else if "%opcao%"=="2" (
     echo Iniciando Dashboard em http://localhost:8050
     streamlit run src/sentiment_analysis/dashboard/app.py

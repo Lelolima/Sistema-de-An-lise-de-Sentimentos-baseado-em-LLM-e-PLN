@@ -92,3 +92,63 @@ class TestAPIRegressions:
 
         ts = client.get("/health").json()["timestamp"]
         datetime.fromisoformat(ts)
+
+
+def test_demo_local_has_working_same_origin_path():
+    demo = client.get("/demo")
+    assert demo.status_code == 200
+    assert "fetch('/api/v1/analyze/'" in demo.text
+    assert "textContent" in demo.text
+    result = client.post("/api/v1/analyze/", json={"text": "I love this service!"})
+    assert result.json()["sentiment"] == "positive"
+    assert result.headers["Cache-Control"] == "no-store"
+
+
+def test_history_does_not_store_or_echo_input():
+    sample = "private-example-fictitious-sentence"
+    result = client.post("/api/v1/analyze/", json={"text": sample})
+    assert result.status_code == 200
+    assert sample not in result.text
+    history = client.get("/api/v1/history/").json()
+    assert "text" not in history["entries"][-1]
+    assert client.get("/api/v1/history/?limit=0").json()["entries"] == []
+
+
+def test_rejects_foreign_origin_and_hugging_face_download():
+    denied = client.post("/api/v1/history/clear", headers={"Origin": "https://example.invalid"})
+    assert denied.status_code == 403
+    assert client.get("/health", headers={"Host": "example.invalid"}).status_code == 400
+    assert client.post("/api/v1/analyze/", json={"text": "Hi!", "model": "bert"}).status_code == 400
+
+
+def test_invalid_input_is_not_reflected_and_batch_is_bounded():
+    sample = "synthetic" * 200
+    bad = client.post("/api/v1/batch/", json={"texts": [sample]})
+    assert bad.status_code == 422
+    assert "synthetic" not in bad.text
+    assert client.post("/api/v1/batch/", json={"texts": ["okay"] * 101}).status_code == 422
+
+
+def test_missing_host_is_rejected_cleanly_before_origin_comparison():
+    # TestClient acrescenta Host por padrão; envia entrada ASGI sintética sem o campo.
+    from asyncio import run
+    from json import loads
+
+    messages = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        messages.append(message)
+
+    scope = {
+        "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+        "method": "GET", "scheme": "http", "path": "/api/v1/history/",
+        "root_path": "", "query_string": b"", "headers": [],
+        "client": ("127.0.0.1", 12345), "server": ("127.0.0.1", 8000),
+    }
+    run(api(scope, receive, send))
+    assert messages[0]["status"] == 400
+    assert dict(messages[0]["headers"])[b"cache-control"] == b"no-store"
+    assert loads(messages[1]["body"]) == {"detail": "Host obrigatório"}

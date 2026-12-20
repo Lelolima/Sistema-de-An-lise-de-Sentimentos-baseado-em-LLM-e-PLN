@@ -11,7 +11,7 @@ from src.sentiment_analysis.preprocessors import TextCleaner
 def main():
     """Demo do sistema de análise de sentimentos"""
     print("=" * 60)
-    print("SISTEMA DE ANÁLISE DE SENTIMENTOS - DEMO")
+    print("DEMONSTRAÇÃO LOCAL · VADER (LÉXICO INGLÊS)")
     print("=" * 60)
 
     # Inicializa componentes
@@ -20,12 +20,9 @@ def main():
 
     # Textos de exemplo
     exemplos = [
-        "Este produto é excelente! Super recomendo.",
-        "Péssima experiência, não comprem.",
-        "O produto chegou dentro do prazo, nada demais.",
-        "Amei! Melhor compra que já fiz.",
-        "Decepção total, esperava muito mais.",
-        "Mais ou menos, dentro do esperado.",
+        "I love this service!",
+        "Terrible experience.",
+        "The package arrived on Tuesday.",
     ]
 
     print("\n📊 Analisando exemplos:\n")
@@ -41,13 +38,13 @@ def main():
         emoji = {"positive": "😊", "negative": "😞", "neutral": "😐"}
         print(f"Texto: {texto[:50]}...")
         print(f"  → Sentimento: {emoji.get(resultado.sentiment.value, '?')} {resultado.sentiment.value}")
-        print(f"  → Confiança: {resultado.confidence:.1%}")
+        print(f"  → Índice do modelo: {resultado.confidence:.1%}")
         print()
 
     print("=" * 60)
     print("Demo concluída!")
-    print("Para iniciar a API: uvicorn src.sentiment_analysis.api.main:api --reload")
-    print("Para o dashboard: streamlit run src/sentiment_analysis/dashboard/app.py")
+    print("Para iniciar a API: uvicorn src.sentiment_analysis.api.main:api --host 127.0.0.1")
+    print("Após iniciar a API, abra http://127.0.0.1:8000/demo")
     print("=" * 60)
 
 

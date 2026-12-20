@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentimento | Demonstração local</title>
+<style>
+body{margin:3rem auto;max-width:46rem;padding:0 1rem;background:#111f31;color:#f0fbff;font:18px system-ui}
+textarea,button,pre{font:inherit;padding:.7rem;color:inherit}
+textarea{display:block;margin:.5em 0;width:min(100%,42rem);background:#203752}
+button{border:1px solid #8ef3de;border-radius:.4rem;background:#164a57}
+pre{white-space:pre-wrap;background:#223952;border-radius:.5rem}
+</style>
+<h1>Sentimento • demo local</h1>
+<p>VADER usa um léxico inglês. Escolha um exemplo fictício ou digite uma frase em inglês. O índice não é probabilidade calibrada.</p>
+<form id="sample">
+<label for="phrase">Frase (até 512 caracteres)</label>
+<textarea id="phrase" required maxlength="512" rows="3">I love this service!</textarea>
+<button type="submit">Analisar</button>
+<button type="button" id="negative">Usar exemplo negativo</button>
+</form>
+<pre id="output" role="status" aria-live="polite">Ainda não analisado.</pre>
+<script>
+'use strict';
+const phrase = document.querySelector('#phrase');
+const output = document.querySelector('#output');
+document.querySelector('#negative').addEventListener('click', () => { phrase.value = 'This was awful.'; });
+document.querySelector('#sample').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  output.textContent = 'Analisando…';
+  try {
+    const response = await fetch('/api/v1/analyze/', {
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:phrase.value})
+    });
+    if (!response.ok) throw new Error('invalid response');
+    const result = await response.json();
+    output.textContent = JSON.stringify(result,null,2);
+  } catch {
+    output.textContent = 'Não foi possível analisar. Confira a frase e a disponibilidade da API.';
+  }
+});
+</script>
+</html>

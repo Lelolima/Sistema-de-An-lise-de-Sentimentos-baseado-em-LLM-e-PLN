@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 323" role="img" aria-labelledby="title desc">
+<title id="title">Jornada da demonstração local de sentimentos</title>
+<desc id="desc">Frase fictícia em inglês, análise lexical e polaridade. O histórico contém somente metadados.</desc>
+<style>
+text{font:19px system-ui;fill:#effaff}.head{font-size:36px;font-weight:700}.sub{font-size:16px}.card{fill:#1c4154;stroke:#79e6cd;stroke-width:2}
+.step{animation:pulse 6s infinite}.s2{animation-delay:2s}.s3{animation-delay:4s}
+@keyframes pulse{0%,25%{opacity:1}35%,100%{opacity:.65}} @media(prefers-reduced-motion:reduce){.step{animation:none}}
+</style>
+<rect width="900" height="323" rx="29" fill="#112337"/>
+<text class="head" x="36" y="66">Sentimento • demo local</text>
+<text class="sub" x="37" y="105">Exemplos fictícios e análise offline com o léxico VADER em inglês</text>
+<g class="step"><rect class="card" x="36" y="146" width="256" height="109" rx="16"/><text x="56" y="188">01 / Frase em inglês</text><text class="sub" x="56" y="222">I love this service!</text></g>
+<g class="step s2"><rect class="card" x="322" y="146" width="256" height="109" rx="16"/><text x="342" y="188">02 / Regras lexicais</text><text class="sub" x="342" y="222">Sem chamadas externas</text></g>
+<g class="step s3"><rect class="card" x="608" y="146" width="256" height="109" rx="16"/><text x="628" y="188">03 / Polaridade</text><text class="sub" x="628" y="222">Sem guardar a frase</text></g>
+<text class="sub" x="36" y="294">Diagrama ilustrativo • teste o formulário em /demo após iniciar a API local.</text>
+</svg>

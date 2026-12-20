@@ -4,7 +4,7 @@ Rotas para histórico de análises.
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List
 from datetime import datetime, timezone
 
 router = APIRouter()
@@ -17,7 +17,7 @@ MAX_HISTORY = 10_000
 def record(result) -> None:
     """Registra um resultado de análise no histórico em memória."""
     _history.append({
-        "text": result.text,
+        "model": result.model_name,
         "sentiment": result.sentiment.value,
         "confidence": result.confidence,
         "analyzed_at": datetime.now(timezone.utc),
@@ -28,7 +28,7 @@ def record(result) -> None:
 class HistoryEntry(BaseModel):
     """Entrada no histórico"""
 
-    text: str
+    model: str
     sentiment: str
     confidence: float
     analyzed_at: datetime
@@ -42,13 +42,13 @@ class HistoryResponse(BaseModel):
 
 
 @router.get("/", response_model=HistoryResponse)
-async def get_history(limit: Optional[int] = Query(default=50, ge=0)):
+async def get_history(limit: int = Query(default=50, ge=0, le=100)):
     """
     Retorna histórico de análises.
 
     - **limit**: Número máximo de entradas (padrão: 50)
     """
-    entries = _history[-limit:] if limit else _history
+    entries = _history[-limit:] if limit else []
     return HistoryResponse(entries=entries, total=len(_history))
 
 

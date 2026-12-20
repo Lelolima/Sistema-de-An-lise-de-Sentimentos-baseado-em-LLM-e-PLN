@@ -3,49 +3,53 @@ Aplicação principal da API FastAPI.
 """
 
 from datetime import datetime, timezone
+from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from loguru import logger
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from ..config import settings
-from ..logging_config import setup_logging
 from .routes import analyze, batch, history
 
-# Configura logging
-setup_logging()
-
-# Cria aplicação FastAPI
 api = FastAPI(
-    title="Sistema de Análise de Sentimentos - API",
-    description="API RESTful para análise de sentimentos usando LLM e PLN",
-    version="0.1.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    title="Demonstração local de análise de sentimentos",
+    description="Baseline lexical VADER em inglês, sem inferência LLM.",
+    version="0.2.0",
 )
 
-# Configura CORS
 api.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # ponytail: aberto para desenvolvimento
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]", "testserver"]
 )
 
 
-@api.on_event("startup")
-async def startup_event():
-    """Executado na inicialização da API"""
-    logger.info("Iniciando API de Análise de Sentimentos")
-    logger.info(f"Debug: {settings.debug}")
-    logger.info(f"Modelo padrão: {settings.default_model}")
+@api.middleware("http")
+async def local_api_headers(request: Request, call_next):
+    if request.url.path.startswith("/api/"):
+        host = request.headers.get("host")
+        if not host:
+            return JSONResponse({"detail": "Host obrigatório"}, status_code=400,
+                                headers={"Cache-Control": "no-store"})
+        origin = request.headers.get("origin")
+        expected_origin = f"{request.url.scheme}://{host}"
+        if origin and origin != expected_origin:
+            return JSONResponse({"detail": "Origem não permitida"}, status_code=403,
+                                headers={"Cache-Control": "no-store"})
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
-@api.on_event("shutdown")
-async def shutdown_event():
-    """Executado no desligamento da API"""
-    logger.info("API de Análise de Sentimentos desligada")
+@api.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, error: RequestValidationError):
+    # Não devolver nem registrar o texto bruto rejeitado.
+    return JSONResponse({"detail": "Entrada fora dos limites ou em formato inválido"}, status_code=422)
+
+
+@api.get("/demo", response_class=HTMLResponse, include_in_schema=False)
+async def demo():
+    return HTMLResponse(Path(__file__).with_name("demo.html").read_text(encoding="utf-8"))
 
 
 @api.get("/")
@@ -53,7 +57,9 @@ async def root():
     """Endpoint raiz - informações da API"""
     return {
         "name": "Sistema de Análise de Sentimentos API",
-        "version": "0.1.0",
+        "version": "0.2.0",
+        "mode": "local_demo",
+        "demo": "/demo",
         "docs": "/docs",
         "health": "/health",
     }

@@ -1,0 +1,14 @@
+.git
+.env*
+**/.env*
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.log
+**/__pycache__/
+.venv/
+logs/
+data/
+models/
+!src/sentiment_analysis/models/
